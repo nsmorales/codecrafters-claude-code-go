@@ -243,7 +243,7 @@ func handleTool(tool_call openai.ChatCompletionMessageToolCallUnion, all_skills 
 	if args_err != nil {
 
 		fmt.Fprintf(os.Stderr, "tool_args problem: %v\n", tool_args)
-		return "", args_err
+		return "Error processing tool arguments.", args_err
 	}
 
 	switch tool_name {
@@ -280,8 +280,6 @@ func handleTool(tool_call openai.ChatCompletionMessageToolCallUnion, all_skills 
 			return "Unknow skill call", nil
 		}
 	case "LSP":
-		fmt.Fprintln(os.Stderr, "Calling LSP Client")
-
 		if lsp_client.client == nil {
 			return "No LSP Available", nil
 		}
