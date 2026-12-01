@@ -68,15 +68,16 @@ func (l *LSPClient) HandleCall(action string, tool_args_map map[string]any) (str
 	case "goToDefinition":
 		fmt.Fprintln(os.Stderr, "Calling LSP Client goToDef")
 
-		data, err := os.ReadFile(tool_args_map["filePath"].(string))
+		filePath := tool_args_map["filePath"].(string)
+		data, err := os.ReadFile(filePath)
 		if err != nil {
-			fmt.Fprintln(os.Stderr, "Can't read file: ", tool_args_map["filePath"])
+			fmt.Fprintln(os.Stderr, "Can't read file: ", filePath)
 			return "", err
 		}
 		text := string(data)
-		file_uri := fmt.Sprintf("file://$%d", tool_args_map["filePath"])
+		file_uri := fmt.Sprintf("file://", filePath)
 		fmt.Fprintln(os.Stderr, "Can't read file: ", file_uri)
-		file_ext := filepath.Ext(tool_args_map["filePath"].(string))
+		file_ext := filepath.Ext(filePath)
 		noti_payload := map[string]any{
 			"method": "textDocument/didOpen",
 			"params": map[string]any{"textDocument": map[string]any{
