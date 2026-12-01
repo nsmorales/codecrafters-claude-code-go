@@ -237,7 +237,7 @@ func handleTool(tool_call openai.ChatCompletionMessageToolCallUnion, all_skills 
 	tool_name := tool_call.Function.Name
 	tool_args := tool_call.Function.Arguments
 	fmt.Fprintf(os.Stderr, "handleTool: %v\n", tool_name)
-	var tool_args_map map[string]string
+	var tool_args_map map[string]any
 	args_err := json.Unmarshal([]byte(tool_args), &tool_args_map)
 
 	if args_err != nil {
@@ -248,29 +248,29 @@ func handleTool(tool_call openai.ChatCompletionMessageToolCallUnion, all_skills 
 
 	switch tool_name {
 	case "Read":
-		data, err := os.ReadFile(tool_args_map["file_path"])
+		data, err := os.ReadFile(tool_args_map["file_path"].(string))
 		if err != nil {
 			return "", err
 		}
 		text := string(data)
 		return text, nil
 	case "Write":
-		err := os.WriteFile(tool_args_map["file_path"], []byte(tool_args_map["content"]), 0644)
+		err := os.WriteFile(tool_args_map["file_path"].(string), []byte(tool_args_map["content"].(string)), 0644)
 		if err != nil {
 			return "", err
 		}
 		return "Write sucessfull", nil
 	case "Bash":
-		cmd := exec.Command("bash", "-c", tool_args_map["command"])
+		cmd := exec.Command("bash", "-c", tool_args_map["command"].(string))
 		out, err := cmd.CombinedOutput()
 		if err != nil {
 			return string(out), err
 		}
 		return string(out), nil
 	case "Skill":
-		if _, ok := all_skills["/"+tool_args_map["name"]]; ok {
-			llm_skill := generateSkillBody("/"+tool_args_map["name"], tool_args_map["args"], all_skills)
-			if skills_headers["/"+tool_args_map["name"]]["context"] == "fork" {
+		if _, ok := all_skills["/"+tool_args_map["name"].(string)]; ok {
+			llm_skill := generateSkillBody("/"+tool_args_map["name"].(string), tool_args_map["args"].(string), all_skills)
+			if skills_headers["/"+tool_args_map["name"].(string)]["context"] == "fork" {
 				response := subAgentLoop(apiKey, baseUrl, llm_skill, agent_tools)
 				return response, nil
 			} else {
@@ -285,7 +285,7 @@ func handleTool(tool_call openai.ChatCompletionMessageToolCallUnion, all_skills 
 		if lsp_client.client == nil {
 			return "No LSP Available", nil
 		}
-		lsp_client.HandleCall(tool_args_map["operation"], tool_args_map)
+		lsp_client.HandleCall(tool_args_map["operation"].(string), tool_args_map)
 	default:
 		fmt.Print("Unknow tool")
 	}

@@ -11,7 +11,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"strconv"
 	"time"
 )
 
@@ -64,18 +63,18 @@ func (l *LSPClient) Call(action string, payload any) (json.RawMessage, error) {
 	return json.RawMessage(data), nil
 }
 
-func (l *LSPClient) HandleCall(action string, tool_args_map map[string]string) (string, error) {
+func (l *LSPClient) HandleCall(action string, tool_args_map map[string]any) (string, error) {
 	switch action {
 	case "goToDefinition":
 		fmt.Fprintln(os.Stderr, "Calling LSP Client goToDef")
 
-		data, err := os.ReadFile(tool_args_map["filePath"])
+		data, err := os.ReadFile(tool_args_map["filePath"].(string))
 		if err != nil {
 			return "", err
 		}
 		text := string(data)
 		file_uri := fmt.Sprintf("file://$%d", tool_args_map["filePath"])
-		file_ext := filepath.Ext(tool_args_map["filePath"])
+		file_ext := filepath.Ext(tool_args_map["filePath"].(string))
 		noti_payload := map[string]any{
 			"method": "textDocument/didOpen",
 			"params": map[string]any{"textDocument": map[string]any{
@@ -89,14 +88,8 @@ func (l *LSPClient) HandleCall(action string, tool_args_map map[string]string) (
 		if err != nil {
 			return "Problem with LSP call", err
 		}
-		line_number, err := strconv.Atoi(tool_args_map["line"])
-		if err != nil {
-			return "Expected line number was not valid", err
-		}
-		char_number, err := strconv.Atoi(tool_args_map["character"])
-		if err != nil {
-			return "Expected character number was not valid", err
-		}
+		line_number := tool_args_map["line"].(int)
+		char_number := tool_args_map["character"].(int)
 		def_payload := map[string]any{
 			"method": "textDocument/definition",
 			"params": map[string]any{
