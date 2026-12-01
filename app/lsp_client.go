@@ -19,6 +19,7 @@ type LSPClient struct {
 	url                 string
 	client              *http.Client
 	ExtensionToLanguage map[string]string `json:"extensionToLanguage"`
+	opened              map[string]bool
 }
 
 type Position struct {
@@ -91,29 +92,34 @@ func (l *LSPClient) HandleCall(action string, tool_args_map map[string]any) (str
 			fmt.Fprintln(os.Stderr, "Can't read file: ", filePath)
 			return "file path problem", err
 		}
+
 		file_uri := (&url.URL{Scheme: "file", Path: file_abs}).String()
 
-		data, err := os.ReadFile(file_abs)
-		if err != nil {
-			fmt.Fprintln(os.Stderr, "Can't read file: ", file_abs)
-			return "", err
-		}
-		text := string(data)
-		fmt.Fprintln(os.Stderr, "Trying file uri read file: ", file_uri)
-		file_ext := filepath.Ext(filePath)
-		noti_payload := map[string]any{
-			"method": "textDocument/didOpen",
-			"params": map[string]any{"textDocument": map[string]any{
-				"uri":        file_uri,
-				"languageId": l.ExtensionToLanguage[file_ext],
-				"version":    1,
-				"text":       text,
-			}},
-		}
-		_, err = l.Call("notify", noti_payload)
-		if err != nil {
-			fmt.Fprintln(os.Stderr, "Problem with LSP call: ", err)
-			return "Problem with LSP call", err
+		if !l.opened[file_uri] {
+			data, err := os.ReadFile(file_abs)
+			if err != nil {
+				fmt.Fprintln(os.Stderr, "Can't read file: ", file_abs)
+				return "", err
+			}
+			text := string(data)
+
+			fmt.Fprintln(os.Stderr, "Trying file uri read file: ", file_uri)
+			file_ext := filepath.Ext(filePath)
+			noti_payload := map[string]any{
+				"method": "textDocument/didOpen",
+				"params": map[string]any{"textDocument": map[string]any{
+					"uri":        file_uri,
+					"languageId": l.ExtensionToLanguage[file_ext],
+					"version":    1,
+					"text":       text,
+				}},
+			}
+			_, err = l.Call("notify", noti_payload)
+			if err != nil {
+				fmt.Fprintln(os.Stderr, "Problem with LSP call: ", err)
+				return "Problem with LSP call", err
+			}
+			l.opened[file_uri] = true
 		}
 		line_number := tool_args_map["line"].(float64)
 		char_number := tool_args_map["character"].(float64)
