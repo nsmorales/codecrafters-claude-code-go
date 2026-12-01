@@ -97,7 +97,7 @@ func (l *LSPClient) HandleCall(action string, tool_args_map map[string]any) (str
 		}
 		_, err = l.Call("notify", noti_payload)
 		if err != nil {
-			fmt.Fprintln(os.Stderr, "Proble with LSP call: ", err)
+			fmt.Fprintln(os.Stderr, "Problem with LSP call: ", err)
 			return "Problem with LSP call", err
 		}
 		line_number := tool_args_map["line"].(float64)
@@ -111,8 +111,29 @@ func (l *LSPClient) HandleCall(action string, tool_args_map map[string]any) (str
 				"position": map[string]int{"line": int(line_number) - 1, "character": int(char_number) - 1},
 			},
 		}
-		json_result, err := l.Call("request", def_payload)
-		fmt.Fprintln(os.Stderr, "json_result: ", json_result)
+		json_resp, err := l.Call("request", def_payload)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "Problem with LSP call: ", err)
+			return "Problem with LSP call", err
+		}
+		fmt.Fprintln(os.Stderr, "json_result: ", json_resp)
+		var lsp_result map[string]any
+		args_err := json.Unmarshal([]byte(json_resp), &lsp_result)
+		if args_err != nil {
+
+			fmt.Fprintf(os.Stderr, "json_result problem: %v\n", json_resp)
+			return "Error processing lsp json response", args_err
+		}
+
+		file_base, err := url.Parse(lsp_result["uri"].(string))
+		if err != nil {
+			return "Proble with file uri", err
+		}
+		file_start := lsp_result["range"].(map[string]map[string]float64)["start"]
+		line_start := int(file_start["line"]) + 1
+		char_start := int(file_start["character"]) + 1
+
+		return fmt.Sprintf("Define in $%s:$%d:$%d", filepath.Base(file_base.Path), line_start, char_start), nil
 
 	default:
 		return "LSP is not implemented yet", nil
