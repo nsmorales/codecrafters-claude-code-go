@@ -63,12 +63,111 @@ func main() {
 	if err != nil {
 		panic("Problem connecting to LSP")
 	}
-	fmt.Fprintln(os.Stderr,"LSP client connected")
+	fmt.Fprintln(os.Stderr, "LSP client connected")
 
 	messages = append(messages, processPrompt(prompt, all_skills)...)
 
 	fmt.Fprintln(os.Stderr, "Logs from your program will appear here!")
 	client := openai.NewClient(option.WithAPIKey(apiKey), option.WithBaseURL(baseUrl))
+
+	agent_tools := []openai.ChatCompletionToolUnionParam{
+		openai.ChatCompletionFunctionTool(openai.FunctionDefinitionParam{
+			Name:        "Read",
+			Description: openai.String("Read and return the contents of a file"),
+			Parameters: openai.FunctionParameters{
+				"type": "object",
+				"properties": map[string]any{
+					"file_path": map[string]any{
+						"type":        "string",
+						"description": "The path to the file to read",
+					},
+				},
+				"required": []string{"file_path"},
+			},
+		}),
+		openai.ChatCompletionFunctionTool(openai.FunctionDefinitionParam{
+			Name:        "Write",
+			Description: openai.String("Write content to a file"),
+			Parameters: openai.FunctionParameters{
+				"type": "object",
+				"properties": map[string]any{
+					"file_path": map[string]any{
+						"type":        "string",
+						"description": "The path to the file to write to",
+					},
+					"content": map[string]any{
+						"type":        "string",
+						"description": "The content to write to the file",
+					},
+				},
+				"required": []string{"file_path", "content"},
+			},
+		}),
+		openai.ChatCompletionFunctionTool(openai.FunctionDefinitionParam{
+			Name:        "Bash",
+			Description: openai.String("Execute a shell command"),
+			Parameters: openai.FunctionParameters{
+				"type": "object",
+				"properties": map[string]any{
+					"command": map[string]any{
+						"type":        "string",
+						"description": "The path to the file to write to",
+					},
+					"content": map[string]any{
+						"type":        "string",
+						"description": "The command to execute",
+					},
+				},
+				"required": []string{"command"},
+			},
+		}),
+		openai.ChatCompletionFunctionTool(openai.FunctionDefinitionParam{
+			Name:        "Skill",
+			Description: openai.String("Load a skill's instructions into the conversation"),
+			Parameters: openai.FunctionParameters{
+				"type": "object",
+				"properties": map[string]any{
+					"name": map[string]any{
+						"type":        "string",
+						"description": "The name of the skill to use",
+					},
+					"args": map[string]any{
+						"type":        "string",
+						"description": "Optional arguments for the skill",
+					},
+				},
+				"required": []string{"name"},
+			},
+		}),
+		openai.ChatCompletionFunctionTool(openai.FunctionDefinitionParam{
+			Name:        "LSP",
+			Description: openai.String("Returns the file, line, and character where a symbol is defined."),
+			Parameters: openai.FunctionParameters{
+				"type": "object",
+				"properties": map[string]any{
+					"operation": map[string]any{
+						"type": "string",
+						"enum": []string{"goToDefinition"},
+					},
+					"filePath": map[string]any{
+						"type":        "string",
+						"description": "Absolute path, or a path relative to the agent's current working directory.",
+					},
+					"line": map[string]any{
+						"type":        "integer",
+						"minimum":     1,
+						"description": "1-based line number of the symbol.",
+					},
+					"character": map[string]any{
+						"type":        "integer",
+						"minimum":     1,
+						"description": "1-based character offset in UTF-16 code units (same as character count for ASCII).",
+					},
+				},
+				"required": []string{"operation", "filePath", "line", "character"},
+			},
+		}),
+	}
 
 	for {
 
@@ -76,104 +175,7 @@ func main() {
 			openai.ChatCompletionNewParams{
 				Model:    "anthropic/claude-haiku-4.5",
 				Messages: messages,
-				Tools: []openai.ChatCompletionToolUnionParam{
-					openai.ChatCompletionFunctionTool(openai.FunctionDefinitionParam{
-						Name:        "Read",
-						Description: openai.String("Read and return the contents of a file"),
-						Parameters: openai.FunctionParameters{
-							"type": "object",
-							"properties": map[string]any{
-								"file_path": map[string]any{
-									"type":        "string",
-									"description": "The path to the file to read",
-								},
-							},
-							"required": []string{"file_path"},
-						},
-					}),
-					openai.ChatCompletionFunctionTool(openai.FunctionDefinitionParam{
-						Name:        "Write",
-						Description: openai.String("Write content to a file"),
-						Parameters: openai.FunctionParameters{
-							"type": "object",
-							"properties": map[string]any{
-								"file_path": map[string]any{
-									"type":        "string",
-									"description": "The path to the file to write to",
-								},
-								"content": map[string]any{
-									"type":        "string",
-									"description": "The content to write to the file",
-								},
-							},
-							"required": []string{"file_path", "content"},
-						},
-					}),
-					openai.ChatCompletionFunctionTool(openai.FunctionDefinitionParam{
-						Name:        "Bash",
-						Description: openai.String("Execute a shell command"),
-						Parameters: openai.FunctionParameters{
-							"type": "object",
-							"properties": map[string]any{
-								"command": map[string]any{
-									"type":        "string",
-									"description": "The path to the file to write to",
-								},
-								"content": map[string]any{
-									"type":        "string",
-									"description": "The command to execute",
-								},
-							},
-							"required": []string{"command"},
-						},
-					}),
-					openai.ChatCompletionFunctionTool(openai.FunctionDefinitionParam{
-						Name:        "Skill",
-						Description: openai.String("Load a skill's instructions into the conversation"),
-						Parameters: openai.FunctionParameters{
-							"type": "object",
-							"properties": map[string]any{
-								"name": map[string]any{
-									"type":        "string",
-									"description": "The name of the skill to use",
-								},
-								"args": map[string]any{
-									"type":        "string",
-									"description": "Optional arguments for the skill",
-								},
-							},
-							"required": []string{"name"},
-						},
-					}),
-					openai.ChatCompletionFunctionTool(openai.FunctionDefinitionParam{
-						Name:        "LSP",
-						Description: openai.String("Returns the file, line, and character where a symbol is defined."),
-						Parameters: openai.FunctionParameters{
-							"type": "object",
-							"properties": map[string]any{
-								"operation": map[string]any{
-									"type": "string",
-									"enum": []string{"goToDefinition"},
-								},
-								"filePath": map[string]any{
-									"type":        "string",
-									"description": "Absolute path, or a path relative to the agent's current working directory.",
-								},
-								"line": map[string]any{
-									"type":        "integer",
-									"minimum": 1,
-									"description": "1-based line number of the symbol.",
-								},
-								"character": map[string]any{
-									"type":        "integer",
-									"minimum": 1,
-									"description": "1-based character offset in UTF-16 code units (same as character count for ASCII).",
-								},
-							},
-							"required": []string{"operation", "filePath", "line", "character"},
-						},
-					}),
-				},
+				Tools:    agent_tools,
 			},
 		)
 		if err != nil {
@@ -193,7 +195,7 @@ func main() {
 		} else {
 			for _, tool_call := range tool_calls {
 
-				result, err := handleTool(tool_call, all_skills, all_skills_headers, apiKey, baseUrl, lsp_client)
+				result, err := handleTool(tool_call, all_skills, all_skills_headers, apiKey, baseUrl, lsp_client, agent_tools)
 				if err == nil {
 					messages = append(messages, openai.ToolMessage(result, tool_call.ID))
 				} else {
@@ -205,7 +207,7 @@ func main() {
 	}
 }
 
-func subAgentLoop(apiKey string, baseUrl string, prompt string) string {
+func subAgentLoop(apiKey string, baseUrl string, prompt string, agent_tools []openai.ChatCompletionToolUnionParam) string {
 	var messages []openai.ChatCompletionMessageParamUnion
 	messages = append(messages, openai.UserMessage(prompt))
 
@@ -300,7 +302,7 @@ func subAgentLoop(apiKey string, baseUrl string, prompt string) string {
 	return resp.Choices[0].Message.Content
 }
 
-func handleTool(tool_call openai.ChatCompletionMessageToolCallUnion, all_skills map[string]string, skills_headers map[string]map[string]any, apiKey string, baseUrl string, lsp_client *LSPClient) (string, error) {
+func handleTool(tool_call openai.ChatCompletionMessageToolCallUnion, all_skills map[string]string, skills_headers map[string]map[string]any, apiKey string, baseUrl string, lsp_client *LSPClient, agent_tools []openai.ChatCompletionToolUnionParam) (string, error) {
 	tool_name := tool_call.Function.Name
 	tool_args := tool_call.Function.Arguments
 	var tool_args_map map[string]string
@@ -335,7 +337,7 @@ func handleTool(tool_call openai.ChatCompletionMessageToolCallUnion, all_skills 
 		if _, ok := all_skills["/"+tool_args_map["name"]]; ok {
 			llm_skill := generateSkillBody("/"+tool_args_map["name"], tool_args_map["args"], all_skills)
 			if skills_headers["/"+tool_args_map["name"]]["context"] == "fork" {
-				response := subAgentLoop(apiKey, baseUrl, llm_skill)
+				response := subAgentLoop(apiKey, baseUrl, llm_skill, agent_tools)
 				return response, nil
 			} else {
 				return llm_skill, nil
