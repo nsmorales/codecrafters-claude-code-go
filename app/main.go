@@ -236,6 +236,7 @@ func subAgentLoop(apiKey string, baseUrl string, prompt string, agent_tools []op
 func handleTool(tool_call openai.ChatCompletionMessageToolCallUnion, all_skills map[string]string, skills_headers map[string]map[string]any, apiKey string, baseUrl string, lsp_client *LSPClient, agent_tools []openai.ChatCompletionToolUnionParam) (string, error) {
 	tool_name := tool_call.Function.Name
 	tool_args := tool_call.Function.Arguments
+	fmt.Fprintf(os.Stderr, "handleTool: %v\n", tool_name)
 	var tool_args_map map[string]string
 	args_err := json.Unmarshal([]byte(tool_args), &tool_args_map)
 
