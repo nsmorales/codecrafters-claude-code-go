@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"time"
@@ -69,14 +70,21 @@ func (l *LSPClient) HandleCall(action string, tool_args_map map[string]any) (str
 		fmt.Fprintln(os.Stderr, "Calling LSP Client goToDef")
 
 		filePath := tool_args_map["filePath"].(string)
-		data, err := os.ReadFile(filePath)
+
+		file_abs, err := filepath.Abs(filePath)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "Can't read file: ", filePath)
+			return "file path problem", err
+		}
+		file_uri := (&url.URL{Scheme: "file", Path: file_abs}).String()
+
+		data, err := os.ReadFile(file_abs)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "Can't read file: ", file_abs)
 			return "", err
 		}
 		text := string(data)
-		file_uri := fmt.Sprintf("file://", filePath)
-		fmt.Fprintln(os.Stderr, "Can't read file: ", file_uri)
+		fmt.Fprintln(os.Stderr, "Trying file uri read file: ", file_uri)
 		file_ext := filepath.Ext(filePath)
 		noti_payload := map[string]any{
 			"method": "textDocument/didOpen",
