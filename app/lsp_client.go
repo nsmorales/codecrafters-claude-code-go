@@ -100,15 +100,15 @@ func (l *LSPClient) HandleCall(action string, tool_args_map map[string]any) (str
 			fmt.Fprintln(os.Stderr, "Proble with LSP call: ", err)
 			return "Problem with LSP call", err
 		}
-		line_number := tool_args_map["line"].(int)
-		char_number := tool_args_map["character"].(int)
+		line_number := tool_args_map["line"].(float64)
+		char_number := tool_args_map["character"].(float64)
 		def_payload := map[string]any{
 			"method": "textDocument/definition",
 			"params": map[string]any{
 				"textDocument": map[string]any{
 					"uri": file_uri,
 				},
-				"position": map[string]int{"line": line_number - 1, "character": char_number - 1},
+				"position": map[string]int{"line": int(line_number) - 1, "character": int(char_number) - 1},
 			},
 		}
 		json_result, err := l.Call("request", def_payload)
