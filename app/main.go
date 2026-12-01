@@ -241,6 +241,8 @@ func handleTool(tool_call openai.ChatCompletionMessageToolCallUnion, all_skills 
 	args_err := json.Unmarshal([]byte(tool_args), &tool_args_map)
 
 	if args_err != nil {
+
+		fmt.Fprintf(os.Stderr, "tool_args problem: %v\n", tool_args)
 		return "", args_err
 	}
 
