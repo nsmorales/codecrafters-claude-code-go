@@ -95,8 +95,9 @@ func (l *LSPClient) HandleCall(action string, tool_args_map map[string]any) (str
 				"text":       text,
 			}},
 		}
-		_, err = l.Call("noti", noti_payload)
+		_, err = l.Call("notify", noti_payload)
 		if err != nil {
+			fmt.Fprintln(os.Stderr, "Proble with LSP call: ", err)
 			return "Problem with LSP call", err
 		}
 		line_number := tool_args_map["line"].(int)
