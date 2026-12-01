@@ -49,7 +49,7 @@ func NewLSPClient() (*LSPClient, error) {
 	if url == "" {
 		return nil, fmt.Errorf("run with the course LSP transport")
 	}
-	lsp := &LSPClient{url: url, client: &http.Client{Timeout: 10 * time.Second}}
+	lsp := &LSPClient{url: url, client: &http.Client{Timeout: 10 * time.Second}, opened: make(map[string]bool)}
 	configuration, err := lsp.Call("configuration", map[string]any{})
 	if err != nil {
 		return nil, err
