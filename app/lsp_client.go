@@ -21,6 +21,21 @@ type LSPClient struct {
 	ExtensionToLanguage map[string]string `json:"extensionToLanguage"`
 }
 
+type Position struct {
+	Line      int `json:"line"`
+	Character int `json:"charater"`
+}
+
+type Range struct {
+	Start Position `json:"start"`
+	End   Position `json:"end"`
+}
+
+type Result struct {
+	Uri   string `json:"uri"`
+	Range Range  `json:"range"`
+}
+
 func LSPClientFromEnvironment() (*LSPClient, error) {
 	if _, configured := os.LookupEnv("CODECRAFTERS_LSP_URL"); !configured {
 		return nil, nil
@@ -117,7 +132,7 @@ func (l *LSPClient) HandleCall(action string, tool_args_map map[string]any) (str
 			return "Problem with LSP call", err
 		}
 		fmt.Fprintln(os.Stderr, "json_result: ", json_resp)
-		var lsp_result map[string]any
+		var lsp_result Result
 		args_err := json.Unmarshal([]byte(json_resp), &lsp_result)
 		if args_err != nil {
 
@@ -125,13 +140,12 @@ func (l *LSPClient) HandleCall(action string, tool_args_map map[string]any) (str
 			return "Error processing lsp json response", args_err
 		}
 
-		file_base, err := url.Parse(lsp_result["uri"].(string))
+		file_base, err := url.Parse(lsp_result.Uri)
 		if err != nil {
 			return "Proble with file uri", err
 		}
-		file_start := lsp_result["range"].(map[string]map[string]float64)["start"]
-		line_start := int(file_start["line"]) + 1
-		char_start := int(file_start["character"]) + 1
+		line_start := lsp_result.Range.Start.Line + 1
+		char_start := lsp_result.Range.Start.Character + 1
 
 		return fmt.Sprintf("Define in $%s:$%d:$%d", filepath.Base(file_base.Path), line_start, char_start), nil
 
