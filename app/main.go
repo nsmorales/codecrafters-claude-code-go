@@ -277,6 +277,8 @@ func handleTool(tool_call openai.ChatCompletionMessageToolCallUnion, all_skills 
 			return "Unknow skill call", nil
 		}
 	case "LSP":
+		fmt.Fprintln(os.Stderr, "Calling LSP Client")
+
 		if lsp_client.client == nil {
 			return "No LSP Available", nil
 		}

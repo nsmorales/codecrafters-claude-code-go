@@ -67,6 +67,8 @@ func (l *LSPClient) Call(action string, payload any) (json.RawMessage, error) {
 func (l *LSPClient) HandleCall(action string, tool_args_map map[string]string) (string, error) {
 	switch action {
 	case "goToDefinition":
+		fmt.Fprintln(os.Stderr, "Calling LSP Client goToDef")
+
 		data, err := os.ReadFile(tool_args_map["filePath"])
 		if err != nil {
 			return "", err
