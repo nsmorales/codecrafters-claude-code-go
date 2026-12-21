@@ -287,7 +287,7 @@ func handleTool(tool_call openai.ChatCompletionMessageToolCallUnion, all_skills 
 	default:
 		fmt.Print("Unknow tool")
 	}
-	return "Unknow tool call", nil
+	return fmt.Sprintf("Unknow tool call: %s", tool_name), nil
 }
 
 func extractSkillInfo(path string) (map[string]any, string, error) {

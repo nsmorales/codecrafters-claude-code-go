@@ -153,6 +153,7 @@ func (l *LSPClient) HandleCall(action string, tool_args_map map[string]any) (str
 		line_start := lsp_result.Range.Start.Line + 1
 		char_start := lsp_result.Range.Start.Character + 1
 
+		fmt.Fprintf(os.Stderr, "Define in $%s:$%d:$%d", filepath.Base(file_base.Path), line_start, char_start)
 		return fmt.Sprintf("Define in $%s:$%d:$%d", filepath.Base(file_base.Path), line_start, char_start), nil
 
 	default:
