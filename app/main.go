@@ -271,7 +271,11 @@ func handleTool(tool_call openai.ChatCompletionMessageToolCallUnion, all_skills 
 		return string(out), nil
 	case "Skill":
 		if _, ok := all_skills["/"+tool_args_map["name"].(string)]; ok {
-			llm_skill := generateSkillBody("/"+tool_args_map["name"].(string), tool_args_map["args"].(string), all_skills)
+			skill_args, ok := tool_args_map["args"].(string)
+			if !ok {
+				skill_args = ""
+			}
+			llm_skill := generateSkillBody("/"+tool_args_map["name"].(string), skill_args, all_skills)
 			if skills_headers["/"+tool_args_map["name"].(string)]["context"] == "fork" {
 				response := subAgentLoop(apiKey, baseUrl, llm_skill, agent_tools)
 				return response, nil
