@@ -283,7 +283,7 @@ func handleTool(tool_call openai.ChatCompletionMessageToolCallUnion, all_skills 
 		if lsp_client.client == nil {
 			return "No LSP Available", nil
 		}
-		lsp_client.HandleCall(tool_args_map["operation"].(string), tool_args_map)
+		return lsp_client.HandleCall(tool_args_map["operation"].(string), tool_args_map)
 	default:
 		fmt.Print("Unknow tool")
 	}
